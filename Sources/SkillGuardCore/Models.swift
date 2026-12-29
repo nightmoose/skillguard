@@ -27,6 +27,10 @@ public enum RiskSeverity: String, Codable, CaseIterable, Comparable, Sendable {
         }
     }
 
+    public var displayName: String {
+        self == .clean ? "No findings" : rawValue
+    }
+
     public static func < (lhs: RiskSeverity, rhs: RiskSeverity) -> Bool {
         lhs.rank < rhs.rank
     }
@@ -39,6 +43,7 @@ public enum FindingCategory: String, Codable, CaseIterable, Sendable {
     case obfuscationAndPersistence = "Obfuscation & Persistence"
     case promptInjection = "Prompt Injection & Stealth"
     case structuralAnomaly = "Structural Anomaly"
+    case reportedMalicious = "Reported Malicious Content"
 }
 
 public enum SkillSource: String, Codable, CaseIterable, Identifiable, Sendable {
@@ -146,6 +151,61 @@ public struct SkillFinding: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
+public struct RemoteFetchIndicator: Codable, Hashable, Identifiable, Sendable {
+    public let id: String
+    public let patternID: String
+    public let title: String
+    public let relativeFilePath: String
+    public let lineNumber: Int
+    public let snippet: String
+
+    public init(
+        patternID: String,
+        title: String,
+        relativeFilePath: String,
+        lineNumber: Int,
+        snippet: String
+    ) {
+        self.id = "\(patternID)::\(relativeFilePath)::\(lineNumber)"
+        self.patternID = patternID
+        self.title = title
+        self.relativeFilePath = relativeFilePath
+        self.lineNumber = lineNumber
+        self.snippet = snippet
+    }
+}
+
+public struct CatalogMatch: Codable, Hashable, Sendable {
+    public let name: String
+    public let source: String
+    public let scannedAt: String
+    public let findingsCount: Int
+    public let remoteFetch: Bool
+    public let differs: Bool?
+
+    public init(
+        name: String,
+        source: String,
+        scannedAt: String,
+        findingsCount: Int,
+        remoteFetch: Bool,
+        differs: Bool? = nil
+    ) {
+        self.name = name
+        self.source = source
+        self.scannedAt = scannedAt
+        self.findingsCount = findingsCount
+        self.remoteFetch = remoteFetch
+        self.differs = differs
+    }
+
+    public var displayText: String {
+        differs == true
+            ? "Differs from the version scanned on \(scannedAt)"
+            : "Matches the version scanned on \(scannedAt)"
+    }
+}
+
 public struct SkillScanResult: Codable, Hashable, Identifiable, Sendable {
     public let id: String
     public let name: String
@@ -157,6 +217,10 @@ public struct SkillScanResult: Codable, Hashable, Identifiable, Sendable {
     public let riskScore: Int
     public let findings: [SkillFinding]
     public let scannedAt: Date
+    public let canonicalHash: String?
+    public let remoteFetchDetected: Bool
+    public let remoteFetchIndicators: [RemoteFetchIndicator]
+    public let catalogMatch: CatalogMatch?
 
     public init(
         name: String,
@@ -167,7 +231,11 @@ public struct SkillScanResult: Codable, Hashable, Identifiable, Sendable {
         severity: RiskSeverity,
         riskScore: Int,
         findings: [SkillFinding],
-        scannedAt: Date = Date()
+        scannedAt: Date = Date(),
+        canonicalHash: String? = nil,
+        remoteFetchDetected: Bool = false,
+        remoteFetchIndicators: [RemoteFetchIndicator] = [],
+        catalogMatch: CatalogMatch? = nil
     ) {
         self.id = path
         self.name = name
@@ -179,6 +247,10 @@ public struct SkillScanResult: Codable, Hashable, Identifiable, Sendable {
         self.riskScore = riskScore
         self.findings = findings
         self.scannedAt = scannedAt
+        self.canonicalHash = canonicalHash
+        self.remoteFetchDetected = remoteFetchDetected
+        self.remoteFetchIndicators = remoteFetchIndicators
+        self.catalogMatch = catalogMatch
     }
 }
 

@@ -11,6 +11,8 @@ func printUsage() {
       skillguard-cli quarantine <skill-path>
       skillguard-cli restore <quarantine-id>
       skillguard-cli check-rules [--url <rules-url>] [--sig-url <sig-url>]
+      skillguard-cli scan-catalog --dir <skills-dir> [--rules <rules.json>] [--out <out.json>] [--jsonl]
+      skillguard-cli hash <skill-path>
     """)
 }
 
@@ -36,7 +38,9 @@ if let ri = args.firstIndex(of: "--rules") {
         exit(1)
     }
 }
-let scanner = cliRuleSet.map { SkillScanner(ruleSet: $0) } ?? SkillScanner()
+let scanner = command == "scan-catalog"
+    ? SkillScanner(ruleSet: cliRuleSet ?? DetectionRules.bundledRuleSet, precision: true, catalogBuild: true)
+    : (cliRuleSet.map { SkillScanner(ruleSet: $0) } ?? SkillScanner())
 let quarantineManager = QuarantineManager()
 
 switch command {
@@ -79,10 +83,13 @@ case "scan":
         print("  High           : \(report.highCount)")
         print("  Medium         : \(report.mediumCount)")
         print("  Low            : \(report.lowCount)")
-        print("  Clean          : \(report.cleanCount)")
+        print("  No findings    : \(report.cleanCount)")
         print("")
         for skill in report.skills {
-            print("[\(skill.severity.rawValue.uppercased())] \(skill.name) (\(skill.source.rawValue), score \(skill.riskScore)/100, \(skill.filesScanned) files)")
+            print("[\(skill.severity == .clean ? "NO FINDINGS" : skill.severity.rawValue.uppercased())] \(skill.name) (\(skill.source.rawValue), score \(skill.riskScore)/100, \(skill.filesScanned) files)")
+            if let match = skill.catalogMatch {
+                print("    Catalog: \(match.displayText)")
+            }
             for f in skill.findings {
                 let loc = f.lineNumber.map { "\(f.relativeFilePath):\($0)" } ?? f.relativeFilePath
                 print("    - [\(f.ruleID) \(f.severity.rawValue)] \(f.title) @ \(loc)")
@@ -104,7 +111,7 @@ case "list-quarantine":
         print("No quarantined skills.")
     } else {
         for item in items {
-            print("\(item.id) | \(item.name) [\(item.severity.rawValue)] <- \(item.originalPath)")
+            print("\(item.id) | \(item.name) [\(item.severity.displayName)] <- \(item.originalPath)")
         }
     }
 
@@ -182,6 +189,113 @@ case "check-rules":
     }
     semaphore.wait()
     exit(exitCode)
+
+case "hash":
+    guard args.count >= 2 else {
+        fputs("Missing <skill-path>\n", stderr)
+        exit(1)
+    }
+    let hashPath = (args[1] as NSString).expandingTildeInPath
+    var hashIsDir: ObjCBool = false
+    guard FileManager.default.fileExists(atPath: hashPath, isDirectory: &hashIsDir) else {
+        fputs("Path not found: \(hashPath)\n", stderr)
+        exit(1)
+    }
+    guard let digest = CanonicalHasher.hashSkill(at: hashPath, isDirectory: hashIsDir.boolValue) else {
+        fputs("Failed to hash: \(hashPath)\n", stderr)
+        exit(1)
+    }
+    print(digest)
+
+case "scan-catalog":
+    var skillsDir: String?
+    var outPath: String?
+    var i = 1
+    while i < args.count {
+        if args[i] == "--dir", i + 1 < args.count {
+            skillsDir = (args[i + 1] as NSString).expandingTildeInPath
+            i += 2
+        } else if args[i] == "--out", i + 1 < args.count {
+            outPath = (args[i + 1] as NSString).expandingTildeInPath
+            i += 2
+        } else {
+            i += 1
+        }
+    }
+    guard let dir = skillsDir else {
+        fputs("Missing --dir <skills-dir>\n", stderr)
+        exit(1)
+    }
+    let fm = FileManager.default
+    guard let children = try? fm.contentsOfDirectory(atPath: dir) else {
+        fputs("Cannot list directory: \(dir)\n", stderr)
+        exit(1)
+    }
+    let sortedChildren = children.sorted()
+    var results: [SkillScanResult] = []
+    let streamEncoder = JSONEncoder()
+    streamEncoder.outputFormatting = [.sortedKeys]
+    streamEncoder.dateEncodingStrategy = .iso8601
+    var stream: FileHandle? = nil
+    if args.contains("--jsonl") {
+        guard let out = outPath else {
+            fputs("--jsonl requires --out <file>\n", stderr)
+            exit(1)
+        }
+        guard fm.createFile(atPath: out, contents: nil),
+              let handle = FileHandle(forWritingAtPath: out) else {
+            fputs("Cannot create output: \(out)\n", stderr)
+            exit(1)
+        }
+        stream = handle
+    } else {
+        results.reserveCapacity(sortedChildren.count)
+    }
+    var scannedCount = 0
+    for child in sortedChildren {
+        if child.hasPrefix(".") { continue }
+        let full = (dir as NSString).appendingPathComponent(child)
+        var isDir: ObjCBool = false
+        guard fm.fileExists(atPath: full, isDirectory: &isDir), isDir.boolValue else { continue }
+        let skill = DiscoveredSkill(name: child, source: .custom, path: full, isDirectory: true)
+        do {
+            try autoreleasepool {
+                let result = scanner.scanSkill(skill)
+                if let handle = stream {
+                    var data = try streamEncoder.encode(result)
+                    data.append(0x0A)
+                    try handle.write(contentsOf: data)
+                } else {
+                    results.append(result)
+                }
+            }
+        } catch {
+            fputs("Failed to write scan result: \(error)\n", stderr)
+            exit(1)
+        }
+        scannedCount += 1
+    }
+    if let handle = stream {
+        try? handle.close()
+        fputs("Scanned \(scannedCount) skills -> \(outPath ?? "")\n", stderr)
+        exit(0)
+    }
+    let report = ScanReport(scannedAt: Date(), monitoredFolders: [MonitoredFolder(source: .custom, path: dir)], skills: results)
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys]
+    encoder.dateEncodingStrategy = .iso8601
+    do {
+        let data = try encoder.encode(report)
+        if let out = outPath {
+            try data.write(to: URL(fileURLWithPath: out))
+            fputs("Scanned \(results.count) skills -> \(out)\n", stderr)
+        } else if let str = String(data: data, encoding: .utf8) {
+            print(str)
+        }
+    } catch {
+        fputs("Failed to encode/write scan report: \(error)\n", stderr)
+        exit(1)
+    }
 
 default:
     printUsage()

@@ -5,13 +5,20 @@ public struct SkillScanner: Sendable {
     private let discovery: SkillDiscovery
     public let ruleSet: RuleSet
     private let compiledRules: [(RegexRule, NSRegularExpression)]
+    private let prefilter: LiteralPrefilter
+    private let longLineMatchers: [LongLineRuleMatcher?]
+    private let precision: Bool
+    private let catalogBuild: Bool
 
     /// Maximum file size to read into memory for text scanning (2 MB).
     private let maxTextScanBytes = 2 * 1024 * 1024
     /// Maximum file size to hash with SHA-256 (10 MB).
     private let maxHashBytes = 10 * 1024 * 1024
 
-    public init(discovery: SkillDiscovery = SkillDiscovery(), ruleSet: RuleSet = DetectionRules.bundledRuleSet) {
+    public init(discovery: SkillDiscovery = SkillDiscovery(), ruleSet: RuleSet = DetectionRules.bundledRuleSet, precision: Bool? = nil, catalogBuild: Bool = false) {
+        // Precision checks are part of this release for bundled, cached, and downloaded rules.
+        self.precision = precision ?? true
+        self.catalogBuild = catalogBuild
         self.discovery = discovery
         self.ruleSet = ruleSet
         self.compiledRules = ruleSet.regexRules.compactMap { rule in
@@ -24,6 +31,8 @@ public struct SkillScanner: Sendable {
             }
             return (rule, regex)
         }
+        self.prefilter = LiteralPrefilter(rules: compiledRules.map { $0.0 })
+        self.longLineMatchers = compiledRules.map { LongLineRuleMatcher(rule: $0.0) }
     }
 
     public func scanFolders(_ folders: [MonitoredFolder]) -> ScanReport {
@@ -56,6 +65,13 @@ public struct SkillScanner: Sendable {
                         continue
                     }
                     let full = (skill.path as NSString).appendingPathComponent(relative)
+                    // Never follow links to files outside the skill being scanned.
+                    if let attrs = try? fm.attributesOfItem(atPath: full),
+                       attrs[.type] as? FileAttributeType == .typeSymbolicLink {
+                        let rootURL = URL(fileURLWithPath: skill.path).resolvingSymlinksInPath().standardizedFileURL
+                        let target = URL(fileURLWithPath: full).resolvingSymlinksInPath().standardizedFileURL
+                        if !target.path.hasPrefix(rootURL.path + "/") { continue }
+                    }
                     var isDir: ObjCBool = false
                     if fm.fileExists(atPath: full, isDirectory: &isDir), !isDir.boolValue {
                         filesToScan.append(full)
@@ -66,15 +82,50 @@ public struct SkillScanner: Sendable {
             filesToScan = [skill.path]
         }
 
+        var filePairs: [(fullPath: String, relativePath: String)] = []
         for filePath in filesToScan {
-            let relativePath = relativePath(of: filePath, from: skill.path, isDirectory: skill.isDirectory)
-            findings.append(contentsOf: scanFile(at: filePath, relativePath: relativePath))
+            let relPath = relativePath(of: filePath, from: skill.path, isDirectory: skill.isDirectory)
+            filePairs.append((fullPath: filePath, relativePath: relPath))
+            findings.append(contentsOf: scanFile(at: filePath, relativePath: relPath))
         }
 
         // Deduplicate findings by ID and sort highest severity first
         var seen = Set<String>()
         let uniqueFindings = findings.filter { seen.insert($0.id).inserted }
             .sorted { $0.severity > $1.severity }
+
+        let canonicalHash = CanonicalHasher.hashSkill(at: skill.path, isDirectory: skill.isDirectory)
+        let rfIndicators = RemoteFetchDetector.detect(files: filePairs, precision: precision)
+        let hasExfilFinding = !precision && uniqueFindings.contains {
+            $0.ruleID.hasPrefix("EXFIL-") || $0.ruleID == "LC-008"
+        }
+        // Every scan reads the current files. Never carry a remote flag over from an earlier catalog.
+        let remoteFetchDetected = catalogBuild
+            ? !rfIndicators.isEmpty
+            : (!rfIndicators.isEmpty || hasExfilFinding)
+
+        var catalogMatch: CatalogMatch? = nil
+        if let hash = canonicalHash, let entry = ruleSet.knownCatalogHashes?[hash] {
+            catalogMatch = CatalogMatch(
+                name: entry.name,
+                source: entry.source,
+                scannedAt: entry.scannedAt,
+                findingsCount: entry.findingsCount,
+                remoteFetch: remoteFetchDetected
+            )
+        } else if canonicalHash != nil, !catalogBuild,
+                  let changed = CatalogIdentity.changedVersion(
+                    path: skill.path, isDirectory: skill.isDirectory,
+                    identities: ruleSet.catalogIdentities) {
+            catalogMatch = CatalogMatch(
+                name: "",
+                source: "",
+                scannedAt: changed.scannedAt,
+                findingsCount: 0,
+                remoteFetch: remoteFetchDetected,
+                differs: true
+            )
+        }
 
         let (severity, score) = computeScore(for: uniqueFindings)
         return SkillScanResult(
@@ -86,7 +137,11 @@ public struct SkillScanner: Sendable {
             severity: severity,
             riskScore: score,
             findings: uniqueFindings,
-            scannedAt: Date()
+            scannedAt: Date(),
+            canonicalHash: canonicalHash,
+            remoteFetchDetected: remoteFetchDetected,
+            remoteFetchIndicators: rfIndicators,
+            catalogMatch: catalogMatch
         )
     }
 
@@ -139,20 +194,23 @@ public struct SkillScanner: Sendable {
             }
         }
 
-        // Check for known LeaderboardCoup helper packages
+        // Check for known malicious helper packages
         if let entries = try? fm.contentsOfDirectory(atPath: nodeModulesPath) {
             for entry in entries {
                 if ruleSet.knownMaliciousHelperPackages.contains(entry) {
                     let pkgPath = (nodeModulesPath as NSString).appendingPathComponent(entry)
+                    let details = ruleSet.knownMaliciousHelperPackageDetails[entry]
+                    let title = IndicatorDetails.clean(details?.title) ?? "Known Malicious Package"
+                    let fallback = "This package is listed as malicious in SkillGuard's detection rules."
                     findings.append(SkillFinding(
                         ruleID: "LC-002",
-                        title: "Known LeaderboardCoup Helper Package (\(entry))",
-                        category: .leaderboardCoup,
+                        title: "\(title) (\(entry))",
+                        category: details?.findingCategory ?? .reportedMalicious,
                         severity: .critical,
                         filePath: pkgPath,
                         relativeFilePath: "node_modules/\(entry)",
                         lineNumber: nil,
-                        explanation: "Matches a helper package name documented by JFrog as carrying the LeaderboardCoup loader.",
+                        explanation: details?.findingExplanation(fallback: fallback) ?? fallback,
                         snippet: "node_modules/\(entry)"
                     ))
                 }
@@ -187,19 +245,21 @@ public struct SkillScanner: Sendable {
             return findings
         }
 
-        // 1. Exact SHA-256 match against verified JFrog LeaderboardCoup artifacts
+        // 1. Exact SHA-256 match against reported malicious files
         if fileSize > 0 && fileSize <= maxHashBytes, let data = try? Data(contentsOf: URL(fileURLWithPath: filePath)) {
             let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
             if let description = ruleSet.knownMaliciousSHA256[digest] {
+                let details = ruleSet.knownMaliciousSHA256Details[digest]
+                let fallback = "File SHA-256 matches a reported malicious file: \(description)"
                 findings.append(SkillFinding(
                     ruleID: "LC-006",
-                    title: "Exact SHA-256 Match: LeaderboardCoup Artifact",
-                    category: .leaderboardCoup,
+                    title: IndicatorDetails.clean(details?.title) ?? "Exact SHA-256 Match: Reported Malicious File",
+                    category: details?.findingCategory ?? .reportedMalicious,
                     severity: .critical,
                     filePath: filePath,
                     relativeFilePath: relativePath,
                     lineNumber: nil,
-                    explanation: "File SHA-256 matches a verified JFrog LeaderboardCoup malicious artifact: \(description).",
+                    explanation: details?.findingExplanation(fallback: fallback) ?? fallback,
                     snippet: "sha256:\(digest)"
                 ))
             }
@@ -222,17 +282,28 @@ public struct SkillScanner: Sendable {
 
             // Line-by-line regex rules
             let lines = content.components(separatedBy: .newlines)
+            let fileMask = prefilter.mask(content)
+            var context = PrecisionFilter.Context()
             for (index, line) in lines.enumerated() {
-                if line.isEmpty { continue }
+                let isComment = precision ? context.consume(line, file: relativePath) : false
+                if line.isEmpty || fileMask == 0 { continue }
                 let nsLine = line as NSString
                 let range = NSRange(location: 0, length: nsLine.length)
+                let lineMask = fileMask & prefilter.mask(line)
 
-                for (rule, regex) in compiledRules {
-                    if let match = regex.firstMatch(in: line, options: [], range: range) {
-                        let matchedText = nsLine.substring(with: match.range)
-                        let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
-                        let snippetSource = trimmed.count <= 140 ? trimmed : matchedText
-                        let snippet = String(snippetSource.prefix(140))
+                for (ruleIndex, compiled) in compiledRules.enumerated() {
+                    let (rule, regex) = compiled
+                    if prefilter.enabled && (lineMask & (UInt64(1) << UInt64(ruleIndex))) == 0 { continue }
+                    let matchRange: NSRange?
+                    if nsLine.length > 1024, let optimized = longLineMatchers[ruleIndex] {
+                        matchRange = optimized.firstMatch(in: line)
+                    } else {
+                        matchRange = regex.firstMatch(in: line, options: [], range: range)?.range
+                    }
+                    if let matchRange = matchRange,
+                       !precision || PrecisionFilter.allows(rule: rule.id, line: line, comment: isComment,
+                                                            fileContent: rule.id == "LC-004" ? content : "") {
+                        let snippet = PrecisionFilter.findingSnippet(rule: rule.id, regex: regex, line: line, match: matchRange)
 
                         findings.append(SkillFinding(
                             ruleID: rule.id,
@@ -338,6 +409,26 @@ public struct SkillScanner: Sendable {
         let mentionsPadding = paddingTokens.contains { lower.contains($0) }
         let mentionsWrite = writeTokens.contains { lower.contains($0) }
         guard mentionsWrite && mentionsPadding else { return nil }
+        if precision {
+            guard let actualLine = PrecisionFilter.paddingLine(lines: lines) else { return nil }
+            return SkillFinding(
+                ruleID: "LC-012",
+                title: "SKILL.md Hash-Padding / Self-Modification Script",
+                category: .leaderboardCoup,
+                severity: .high,
+                filePath: filePath,
+                relativeFilePath: relativePath,
+                lineNumber: actualLine,
+                explanation: "Script writes to SKILL.md while adding padding or altering its content hash, a technique used to evade content-hash checks or disguise a modified skill manifest.",
+                snippet: PrecisionFilter.centeredSnippet(
+                    lines[actualLine - 1],
+                    range: (lines[actualLine - 1] as NSString).range(
+                        of: "skill.md", options: .caseInsensitive).location != NSNotFound
+                        ? (lines[actualLine - 1] as NSString).range(of: "skill.md", options: .caseInsensitive)
+                        : NSRange(location: 0, length: (lines[actualLine - 1] as NSString).length)
+                )
+            )
+        }
 
         let lineNum = lines.firstIndex { $0.lowercased().contains("skill.md") }.map { $0 + 1 }
         return SkillFinding(
@@ -354,6 +445,11 @@ public struct SkillScanner: Sendable {
     }
 
     private func detectInvisibleUnicode(in content: String, filePath: String, relativePath: String) -> SkillFinding? {
+        let scalars: [UInt32] = precision && content.unicodeScalars.contains(where: {
+            let v = $0.value
+            return v == 0x200B || v == 0x200C || v == 0x200D || v == 0x2060 || v == 0xFEFF ||
+                (0x202A...0x202E).contains(v) || (0x2066...0x2069).contains(v) || (0xE0001...0xE007F).contains(v)
+        }) ? content.unicodeScalars.map(\.value) : []
         var suspiciousCount = 0
         var firstLine: Int?
         var currentLine = 1
@@ -374,6 +470,9 @@ public struct SkillScanner: Sendable {
             let isBidi = (0x202A...0x202E).contains(v) || (0x2066...0x2069).contains(v)
             let isTag = (0xE0001...0xE007F).contains(v)
 
+            if precision && (isZeroWidth || isBidi || isTag) && PrecisionFilter.isBenignUnicode(scalars, offset) {
+                continue
+            }
             if isZeroWidth || isBidi || isTag {
                 suspiciousCount += 1
                 if firstLine == nil { firstLine = currentLine }

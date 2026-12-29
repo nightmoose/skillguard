@@ -36,8 +36,8 @@ targets:
         CFBundleName: SkillGuard
         CFBundleDisplayName: SkillGuard
         CFBundleIdentifier: com.nightmoose.skillguard
-        CFBundleShortVersionString: "1.4.1"
-        CFBundleVersion: "7"
+        CFBundleShortVersionString: "1.5.0"
+        CFBundleVersion: "8"
         LSMinimumSystemVersion: "14.0"
         LSUIElement: true
         SUFeedURL: "https://www.nightmoose.com/api/skillguard/appcast"
@@ -50,8 +50,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.nightmoose.skillguard
-        MARKETING_VERSION: "1.4.1"
-        CURRENT_PROJECT_VERSION: "7"
+        MARKETING_VERSION: "1.5.0"
+        CURRENT_PROJECT_VERSION: "8"
         PRODUCT_NAME: SkillGuard
         COMBINE_HIDPI_IMAGES: YES
         ENABLE_HARDENED_RUNTIME: YES

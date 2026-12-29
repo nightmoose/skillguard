@@ -1,8 +1,12 @@
 # SkillGuard for Mac
 
-SkillGuard 1.4.1 is a native macOS 14+ menu-bar app that scans AI agent skills and MCP (Model Context Protocol) configuration files for known malicious indicators and suspicious behavior, such as credential access, data exfiltration, obfuscated commands, and hidden Unicode. It can monitor folders for changes and, in the direct-download version, quarantine and restore suspicious skills. The same scanner is available as the `skillguard-cli` command-line tool.
+SkillGuard 1.5.0 is a native macOS 14+ menu-bar app that scans AI agent skills and MCP (Model Context Protocol) configuration files for known malicious indicators and suspicious behavior, such as credential access, data exfiltration, obfuscated commands, and hidden Unicode. It can monitor folders for changes and, in the direct-download version, quarantine and restore suspicious skills. The same scanner is available as the `skillguard-cli` command-line tool.
 
 Scanning runs entirely on your Mac. **SkillGuard never uploads your skills, files, skill names, or file hashes, and it does not collect analytics.**
+
+## Catalog comparison
+
+For licensed users, the signed rules feed includes fingerprints of previously scanned skills. SkillGuard compares installed skills locally and reports whether a skill matches the version scanned on a given date or differs from it. If there is no confident match, no catalog status appears. Findings shown in the app come from the local scan. No findings means that the current rules did not detect a problem.
 
 ## Network activity
 
@@ -14,8 +18,8 @@ The direct-download app makes the requests below. Like any internet request, the
 | --- | --- | --- |
 | Activate a license | `POST https://www.nightmoose.com/api/skillguard/activate` | Header `Content-Type: application/json`; JSON body with `key` (your license key) and `machine_hash` |
 | Claim an in-app purchase | `POST https://www.nightmoose.com/api/skillguard/claim` | Header `Content-Type: application/json`; JSON body with `machine_hash` |
-| Download detection rules (also checks the license) | `GET https://www.nightmoose.com/api/skillguard/rules` | Headers `User-Agent: SkillGuard/1.4.1`, `X-SkillGuard-Key` (license key), `X-SkillGuard-Machine` (machine hash), and, for cached rules, `If-None-Match` and `If-Modified-Since` when available |
-| Download the rules signature | `GET https://www.nightmoose.com/api/skillguard/rules?sig=1` | Headers `User-Agent: SkillGuard/1.4.1`, `X-SkillGuard-Key`, and `X-SkillGuard-Machine` |
+| Download detection rules (also checks the license) | `GET https://www.nightmoose.com/api/skillguard/rules` | Headers `User-Agent: SkillGuard/1.5.0`, `X-SkillGuard-Key` (license key), `X-SkillGuard-Machine` (machine hash), and, for cached rules, `If-None-Match` and `If-Modified-Since` when available |
+| Download the rules signature | `GET https://www.nightmoose.com/api/skillguard/rules?sig=1` | Headers `User-Agent: SkillGuard/1.5.0`, `X-SkillGuard-Key`, and `X-SkillGuard-Machine` |
 | Check for app updates with Sparkle | `GET https://www.nightmoose.com/api/skillguard/appcast` | Query parameters `key` (license key) and `machine` (machine hash); Sparkle adds its own standard request headers |
 | Download an app update with Sparkle | The update URL returned by the update feed, currently `GET https://www.nightmoose.com/api/skillguard/download?token=…` | Query parameter `token`, a short-lived signed download token provided by the update feed |
 | Buy a license | Opens `https://buy.stripe.com/00waEY0sP87T2Iv7Sl4Ja0f?client_reference_id=<machine_hash>` in your browser | Query parameter `client_reference_id`, set to the machine hash. Payment details are entered on Stripe's page, not in the app. |

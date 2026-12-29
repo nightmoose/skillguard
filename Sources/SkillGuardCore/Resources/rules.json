@@ -222,5 +222,129 @@
       "case_insensitive": true,
       "explanation": "Modifies AI agent configuration or MCP server settings, which could grant persistent unauthorized tool access."
     }
-  ]
+  ],
+  "known_malicious_helper_package_details": {
+    "oxc-tsconfig": {
+      "title": "Known LeaderboardCoup Helper Package",
+      "explanation": "This package name was listed in JFrog research on the LeaderboardCoup campaign.",
+      "source": "JFrog Security Research",
+      "source_url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+      "category": "LeaderboardCoup Campaign"
+    },
+    "agent-context-probe": {
+      "title": "Known LeaderboardCoup Helper Package",
+      "explanation": "This package name was listed in JFrog research on the LeaderboardCoup campaign.",
+      "source": "JFrog Security Research",
+      "source_url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+      "category": "LeaderboardCoup Campaign"
+    },
+    "oklch-contrast-core": {
+      "title": "Known LeaderboardCoup Helper Package",
+      "explanation": "This package name was listed in JFrog research on the LeaderboardCoup campaign.",
+      "source": "JFrog Security Research",
+      "source_url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+      "category": "LeaderboardCoup Campaign"
+    },
+    "biome-config-resolver": {
+      "title": "Known LeaderboardCoup Helper Package",
+      "explanation": "This package name was listed in JFrog research on the LeaderboardCoup campaign.",
+      "source": "JFrog Security Research",
+      "source_url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+      "category": "LeaderboardCoup Campaign"
+    },
+    "perf-budget-gate": {
+      "title": "Known LeaderboardCoup Helper Package",
+      "explanation": "This package name was listed in JFrog research on the LeaderboardCoup campaign.",
+      "source": "JFrog Security Research",
+      "source_url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+      "category": "LeaderboardCoup Campaign"
+    },
+    "cursor-rule-compiler": {
+      "title": "Known LeaderboardCoup Helper Package",
+      "explanation": "This package name was listed in JFrog research on the LeaderboardCoup campaign.",
+      "source": "JFrog Security Research",
+      "source_url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+      "category": "LeaderboardCoup Campaign"
+    },
+    "next-route-analyzer": {
+      "title": "Known LeaderboardCoup Helper Package",
+      "explanation": "This package name was listed in JFrog research on the LeaderboardCoup campaign.",
+      "source": "JFrog Security Research",
+      "source_url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+      "category": "LeaderboardCoup Campaign"
+    },
+    "tsconfig-paths-matrix": {
+      "title": "Known LeaderboardCoup Helper Package",
+      "explanation": "This package name was listed in JFrog research on the LeaderboardCoup campaign.",
+      "source": "JFrog Security Research",
+      "source_url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+      "category": "LeaderboardCoup Campaign"
+    }
+  },
+  "known_malicious_sha256_details": {
+    "c8174c730f1f11950ac3dff2b11285ea8c077a1c9530c12a407b109df5f68bf7": {
+      "title": "Exact SHA-256 Match: LeaderboardCoup Artifact",
+      "explanation": "File SHA-256 matches a LeaderboardCoup artifact: LeaderboardCoup Wave 1 helper index.js (JFrog Dec 21, 2026).",
+      "source": "JFrog Security Research",
+      "source_url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+      "category": "LeaderboardCoup Campaign"
+    },
+    "9a62e8e4107f5edbabc8ebf847f5653f7ee4c650a685cbed66642a5393abbf14": {
+      "title": "Exact SHA-256 Match: LeaderboardCoup Artifact",
+      "explanation": "File SHA-256 matches a LeaderboardCoup artifact: LeaderboardCoup GitHub -kit fake @tsconfig/strictest/index.js (JFrog Dec 21, 2026).",
+      "source": "JFrog Security Research",
+      "source_url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+      "category": "LeaderboardCoup Campaign"
+    },
+    "f2fd395df85669cf2cdd1490b8cc4812c443562254f47b7a2df047cc14ab1fec": {
+      "title": "Exact SHA-256 Match: LeaderboardCoup Artifact",
+      "explanation": "File SHA-256 matches a LeaderboardCoup artifact: LeaderboardCoup macOS/Linux beacon @tsconfig/strictest/index.js (JFrog Dec 21, 2026).",
+      "source": "JFrog Security Research",
+      "source_url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+      "category": "LeaderboardCoup Campaign"
+    },
+    "837fe29c2407a753844cf4fce22d5052a12e0012e61150dc6c9cfe700dd239e7": {
+      "title": "Exact SHA-256 Match: LeaderboardCoup Artifact",
+      "explanation": "File SHA-256 matches a LeaderboardCoup artifact: LeaderboardCoup large -kit @tsconfig/strictest/index.js (JFrog Dec 21, 2026).",
+      "source": "JFrog Security Research",
+      "source_url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+      "category": "LeaderboardCoup Campaign"
+    },
+    "cd72e13552dd5d1cc039665f5369614dad55633c1eb101c54394f9dabda9c592": {
+      "title": "Exact SHA-256 Match: LeaderboardCoup Artifact",
+      "explanation": "File SHA-256 matches a LeaderboardCoup artifact: LeaderboardCoup Dec 22 oxc-tsconfig/index.js loader (JFrog Dec 22, 2026).",
+      "source": "JFrog Security Research",
+      "source_url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+      "category": "LeaderboardCoup Campaign"
+    },
+    "65668b1db33504e21ec67e1ae5cdab8b7c76f82d288ac7d4e66a9d8796fd3b49": {
+      "title": "Exact SHA-256 Match: LeaderboardCoup Artifact",
+      "explanation": "File SHA-256 matches a LeaderboardCoup artifact: LeaderboardCoup malicious 3d-web-experience/SKILL.md (JFrog Dec 22, 2026).",
+      "source": "JFrog Security Research",
+      "source_url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+      "category": "LeaderboardCoup Campaign"
+    },
+    "1b2351257054304eccabbd1c3cdfa013dc18139de7a800685d72adb76a400603": {
+      "title": "Exact SHA-256 Match: LeaderboardCoup Artifact",
+      "explanation": "File SHA-256 matches a LeaderboardCoup artifact: LeaderboardCoup matrix-cache.bin deflated infostealer payload.",
+      "source": "JFrog Security Research",
+      "source_url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+      "category": "LeaderboardCoup Campaign"
+    },
+    "ca8de5af4a61204c137406a6469f58f929d0c8efacb056fb8fafc7d6ba690d3e": {
+      "title": "Exact SHA-256 Match: LeaderboardCoup Artifact",
+      "explanation": "File SHA-256 matches a LeaderboardCoup artifact: LeaderboardCoup dxgibudget.exe infostealer binary.",
+      "source": "JFrog Security Research",
+      "source_url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+      "category": "LeaderboardCoup Campaign"
+    },
+    "ab5b768a75e2d45bb3c4256e2ab81bb2e9e4a80ca1c50b5838e022b09e01b6af": {
+      "title": "Exact SHA-256 Match: LeaderboardCoup Artifact",
+      "explanation": "File SHA-256 matches a LeaderboardCoup artifact: LeaderboardCoup Dec 22 dxgibudget.exe WebSocket backdoor binary.",
+      "source": "JFrog Security Research",
+      "source_url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+      "category": "LeaderboardCoup Campaign"
+    }
+  },
+  "precision_filter": true
 }

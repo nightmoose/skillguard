@@ -122,7 +122,7 @@ struct MenuBarPopoverView: View {
             statPill(label: "Critical", count: viewModel.activeCriticalCount, color: .red)
             statPill(label: "High", count: viewModel.activeHighCount, color: .orange)
             statPill(label: "Medium", count: viewModel.activeMediumCount, color: .yellow)
-            statPill(label: "Clean", count: viewModel.activeCleanCount, color: .green)
+            statPill(label: "No findings", count: viewModel.activeCleanCount, color: .secondary)
             Spacer()
             if let scannedAt = viewModel.report?.scannedAt {
                 Text(scannedAt, style: .time)
@@ -239,6 +239,19 @@ struct MenuBarPopoverView: View {
                                     .font(.system(size: 15, weight: .bold))
                                     .foregroundStyle(.primary)
                                 severityBadge(skill.severity, score: skill.riskScore)
+                                if skill.remoteFetchDetected {
+                                    Text("Remote fetch")
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundStyle(.orange)
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 2)
+                                        .background(Color.orange.opacity(0.15), in: Capsule())
+                                }
+                            }
+                            if let match = skill.catalogMatch {
+                                Text(match.displayText)
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundStyle(.secondary)
                             }
                             Label {
                                 Text("\(skill.source.rawValue) • \(skill.filesScanned) file\(skill.filesScanned == 1 ? "" : "s") • \(skill.findings.count) finding\(skill.findings.count == 1 ? "" : "s")")
@@ -404,7 +417,7 @@ struct MenuBarPopoverView: View {
                     emptyState(
                         icon: "archivebox",
                         title: "No Quarantined Skills",
-                        detail: "Quarantined skills are safely moved out of your AI agent folders into ~/.skillguard/quarantine and can be restored with one click."
+                        detail: "Quarantined skills are moved out of your AI agent folders into ~/.skillguard/quarantine and can be restored with one click."
                     )
                 } else {
                     ForEach(viewModel.quarantined) { item in
@@ -521,7 +534,7 @@ struct MenuBarPopoverView: View {
                             .toggleStyle(.switch)
 
                             HStack {
-                                Text("SkillGuard v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.4.1")")
+                                Text("SkillGuard v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.5.0")")
                                     .font(.system(size: 12, weight: .medium))
                                     .foregroundStyle(.secondary)
                                 Spacer()
@@ -758,12 +771,12 @@ struct MenuBarPopoverView: View {
     }
 
     private func severityBadge(_ severity: RiskSeverity, score: Int) -> some View {
-        Text(severity == .clean ? "Clean" : "\(severity.rawValue) (\(score))")
+        Text(severity == .clean ? severity.displayName : "\(severity.rawValue) (\(score))")
             .font(.system(size: 12, weight: .bold))
-            .foregroundStyle(severity == .medium ? Color.black : Color.white)
+            .foregroundStyle(severity == .medium ? Color.black : (severity == .clean ? Color.primary : Color.white))
             .padding(.horizontal, 8)
             .padding(.vertical, 2)
-            .background(severityColor(severity))
+            .background(severity == .clean ? Color.secondary.opacity(0.18) : severityColor(severity))
             .clipShape(Capsule())
     }
 
@@ -773,7 +786,7 @@ struct MenuBarPopoverView: View {
         case .high: return .orange
         case .medium: return .yellow
         case .low: return .blue
-        case .clean: return .green
+        case .clean: return .secondary
         }
     }
 
@@ -786,7 +799,7 @@ struct MenuBarPopoverView: View {
         let total = viewModel.activeSkills.count
         let flagged = viewModel.activeFlaggedCount
         if flagged == 0 {
-            return "All \(total) skills clean • Auto-Watch \(viewModel.autoWatchEnabled ? "On" : "Off")"
+            return "\(total) skills • No findings • Auto-Watch \(viewModel.autoWatchEnabled ? "On" : "Off")"
         }
         return "\(flagged) flagged of \(total) skills • Auto-Watch \(viewModel.autoWatchEnabled ? "On" : "Off")"
     }
