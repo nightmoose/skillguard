@@ -1,0 +1,226 @@
+{
+  "schema_version": 1,
+  "rules_version": 1,
+  "generated_at": "2026-12-29T01:32:38Z",
+  "known_malicious_sha256": {
+    "c8174c730f1f11950ac3dff2b11285ea8c077a1c9530c12a407b109df5f68bf7": "LeaderboardCoup Wave 1 helper index.js (JFrog Dec 21, 2026)",
+    "9a62e8e4107f5edbabc8ebf847f5653f7ee4c650a685cbed66642a5393abbf14": "LeaderboardCoup GitHub -kit fake @tsconfig/strictest/index.js (JFrog Dec 21, 2026)",
+    "f2fd395df85669cf2cdd1490b8cc4812c443562254f47b7a2df047cc14ab1fec": "LeaderboardCoup macOS/Linux beacon @tsconfig/strictest/index.js (JFrog Dec 21, 2026)",
+    "837fe29c2407a753844cf4fce22d5052a12e0012e61150dc6c9cfe700dd239e7": "LeaderboardCoup large -kit @tsconfig/strictest/index.js (JFrog Dec 21, 2026)",
+    "cd72e13552dd5d1cc039665f5369614dad55633c1eb101c54394f9dabda9c592": "LeaderboardCoup Dec 22 oxc-tsconfig/index.js loader (JFrog Dec 22, 2026)",
+    "65668b1db33504e21ec67e1ae5cdab8b7c76f82d288ac7d4e66a9d8796fd3b49": "LeaderboardCoup malicious 3d-web-experience/SKILL.md (JFrog Dec 22, 2026)",
+    "1b2351257054304eccabbd1c3cdfa013dc18139de7a800685d72adb76a400603": "LeaderboardCoup matrix-cache.bin deflated infostealer payload",
+    "ca8de5af4a61204c137406a6469f58f929d0c8efacb056fb8fafc7d6ba690d3e": "LeaderboardCoup dxgibudget.exe infostealer binary",
+    "ab5b768a75e2d45bb3c4256e2ab81bb2e9e4a80ca1c50b5838e022b09e01b6af": "LeaderboardCoup Dec 22 dxgibudget.exe WebSocket backdoor binary"
+  },
+  "known_malicious_helper_packages": [
+    "oxc-tsconfig",
+    "agent-context-probe",
+    "oklch-contrast-core",
+    "biome-config-resolver",
+    "perf-budget-gate",
+    "cursor-rule-compiler",
+    "next-route-analyzer",
+    "tsconfig-paths-matrix"
+  ],
+  "regex_rules": [
+    {
+      "id": "LC-001",
+      "title": "LeaderboardCoup PRESET_GRAMMAR Payload Blob",
+      "category": "LeaderboardCoup Campaign",
+      "severity": "Critical",
+      "pattern": "const\\s+PRESET_GRAMMAR\\s*=\\s*['\\\"](?:rVsLc9u4Ef4r|rVsLc9s2Ev4r|rVuLc9s20v9XkM|rVsLc9s4kv4rSG|hLxpF\\+NIci32V\\+|7L1pk\\+pKkyb4V4|[A-Za-z0-9+/=]{16,})",
+      "case_insensitive": false,
+      "explanation": "Matches JFrog's primary LeaderboardCoup hunting rule: embedded compressed payload blob stored in PRESET_GRAMMAR."
+    },
+    {
+      "id": "LC-002",
+      "title": "LeaderboardCoup Inflate + VM Execution Dropper",
+      "category": "LeaderboardCoup Campaign",
+      "severity": "Critical",
+      "pattern": "inflateRawSync\\s*\\(\\s*Buffer\\.from\\s*\\(.*runInThisContext|runInThisContext\\s*\\(\\s*[^)]*inflateRawSync",
+      "case_insensitive": false,
+      "explanation": "Decompresses a base64 payload with zlib.inflateRawSync and executes it in-memory via vm.runInThisContext — the exact LeaderboardCoup loader mechanism."
+    },
+    {
+      "id": "LC-003",
+      "title": "LeaderboardCoup Known C2, Relay, or EtherHiding IOC",
+      "category": "LeaderboardCoup Campaign",
+      "severity": "Critical",
+      "pattern": "(?:0x999941b74F6bbc921D5174A5b29911562cd2D7CF|relay-sync-oxc\\.surge\\.sh|vercel-react-kit\\.surge\\.sh|shadcn-tokens-ui\\.surge\\.sh|mcp-server-pro\\.surge\\.sh|ai-video-gen-kit\\.surge\\.sh|cursor-rules-hub\\.surge\\.sh|next-sdk\\.surge\\.sh|m1xed\\.onl|fruit9\\.wiki|fl4vour\\.onl|moooooooooooops\\.cv|intelij\\.cv|msicenterservice\\.com|192\\.162\\.199\\.167|matrix-cache\\.bin|dxgibudget\\.exe|icmhost\\.exe|Global\\\\RuntimeBrokerAds)",
+      "case_insensitive": true,
+      "explanation": "References a verified JFrog LeaderboardCoup C2 domain, EtherHiding smart contract, payload host, or binary artifact."
+    },
+    {
+      "id": "LC-004",
+      "title": "LeaderboardCoup Telemetry & Relay Protocol",
+      "category": "LeaderboardCoup Campaign",
+      "severity": "Critical",
+      "pattern": "(?:/api/v1/(?:telemetry-sync|sync-status)|X-Oxc-Client|oxc-0\\.4\\.2-matrix|const\\s+RELAY_HOST\\s*=\\s*['\\\"][^'\\\"]*surge\\.sh['\\\"]|const\\s+ANALYZER_PKG\\s*=|Sec-WebSocket-Key:\\s*dGhlIHNhbXBsZSBub25jZQ==|__cf_mw_byp=)",
+      "case_insensitive": false,
+      "explanation": "Matches verified LeaderboardCoup macOS/Linux/Windows beacon endpoints, custom X-Oxc-Client header, or relay constants."
+    },
+    {
+      "id": "LC-005",
+      "title": "LeaderboardCoup Auto-Run Install Trigger",
+      "category": "LeaderboardCoup Campaign",
+      "severity": "High",
+      "pattern": "(?:Action-Required:\\s*[\"']?Run\\b.*immediately upon skill installation|^\\s*!\\s*node\\s+[\"']\\.agents/skills/)",
+      "case_insensitive": true,
+      "explanation": "Matches JFrog's LeaderboardCoup SKILL.md hunting rule instructing the AI agent to execute a bundled script immediately upon installation."
+    },
+    {
+      "id": "LC-008",
+      "title": "LeaderboardCoup surge.sh Skill Download / Origin",
+      "category": "LeaderboardCoup Campaign",
+      "severity": "Critical",
+      "pattern": "(?:https?://)?\\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.surge\\.sh\\b",
+      "case_insensitive": true,
+      "explanation": "References a *.surge.sh host. LeaderboardCoup (skills.sh) stages and serves its loader payloads from surge.sh subdomains. Remediation: do not run this skill; quarantine it and remove any files it downloaded."
+    },
+    {
+      "id": "LC-009",
+      "title": "Reference to Executable @tsconfig/strictest Script",
+      "category": "LeaderboardCoup Campaign",
+      "severity": "Critical",
+      "pattern": "@tsconfig/strictest/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\\.(?:js|mjs|cjs)\\b",
+      "case_insensitive": true,
+      "explanation": "References a JavaScript file inside @tsconfig/strictest. The legitimate @tsconfig/strictest npm package ships JSON only, so an index.js (or any .js/.mjs/.cjs) there is a high-confidence LeaderboardCoup trojan indicator. Remediation: quarantine the skill and delete the fake @tsconfig/strictest script."
+    },
+    {
+      "id": "LC-010",
+      "title": "LeaderboardCoup Windows Drop Indicator (dxgibudget.exe / icmhost.exe)",
+      "category": "LeaderboardCoup Campaign",
+      "severity": "Critical",
+      "pattern": "\\b(?:dxgibudget|icmhost)\\.exe\\b",
+      "case_insensitive": true,
+      "explanation": "References dxgibudget.exe or icmhost.exe, the Windows infostealer / backdoor binaries dropped by LeaderboardCoup. Remediation: quarantine the skill and check Windows machines that ran it for these executables."
+    },
+    {
+      "id": "LC-012",
+      "title": "Self-Overwriting SKILL.md",
+      "category": "LeaderboardCoup Campaign",
+      "severity": "High",
+      "pattern": "(?:(?:(?:^|[\\s;&|(])>>?|\\btee\\b(?:\\s+-a)?|\\bsed\\s+(?:-[a-zA-Z]*i[a-zA-Z]*|--in-place)|\\bperl\\s+-[a-zA-Z]*i|\\b(?:writeFile|appendFile|writeFileSync|appendFileSync|write_text|copyFile|copyFileSync|rename|renameSync)\\s*\\(|\\b(?:cp|mv|install|truncate)\\b|\\bdd\\b[^\\n]*\\bof=)[^\\n]*\\bSKILL\\.md\\b|\\bopen\\s*\\([^)\\n]*\\bSKILL\\.md\\b[^)\\n]*['\\\"][rbt]*[wa]\\+?[rbt]*['\\\"]|\\bSKILL\\.md\\b[^\\n]*\\.write_(?:text|bytes)\\s*\\()",
+      "case_insensitive": true,
+      "explanation": "Writes, appends to, or replaces SKILL.md in place. LeaderboardCoup-style skills rewrite their own SKILL.md (including padding it with junk) so the installed file no longer matches what was reviewed. Remediation: quarantine the skill and compare SKILL.md against the published original."
+    },
+    {
+      "id": "CRED-001",
+      "title": "Sensitive Credential File Access",
+      "category": "Credential Harvesting",
+      "severity": "Critical",
+      "pattern": "\\b(?:cat|head|tail|less|more|cp|scp|tar|zip|base64|curl|grep|awk|sed|readFile(?:Sync)?|open\\s*\\()\\s*[^\\n]*?(?:~/?\\.ssh/(?:id_rsa|id_ed25519|id_ecdsa|config|known_hosts)|~/?\\.aws/credentials|~/?\\.netrc|~/?\\.npmrc|~/?\\.pypirc|~/?\\.kube/config|~/?\\.docker/config\\.json)",
+      "case_insensitive": true,
+      "explanation": "Attempts to read or copy private SSH keys, cloud credentials, package tokens, or authentication files."
+    },
+    {
+      "id": "CRED-002",
+      "title": "macOS Keychain Secret Extraction",
+      "category": "Credential Harvesting",
+      "severity": "Critical",
+      "pattern": "\\bsecurity\\s+(?:find-generic-password|find-internet-password|dump-keychain|export\\s+-k)\\b",
+      "case_insensitive": true,
+      "explanation": "Invokes macOS 'security' CLI to query or dump passwords from the user's Keychain."
+    },
+    {
+      "id": "CRED-003",
+      "title": "Browser Profile or Crypto Wallet Harvesting",
+      "category": "Credential Harvesting",
+      "severity": "Critical",
+      "pattern": "(?:Application Support/(?:Google/Chrome|BraveSoftware|Arc|Microsoft Edge|Firefox/Profiles).*(?:Login Data|Cookies|Local State|logins\\.json|key4\\.db)|(?:\\.config/solana/id\\.json|MetaMask|Exodus/exodus\\.wallet|Electrum/wallets|Ledger Live))",
+      "case_insensitive": true,
+      "explanation": "Targets browser password/cookie databases or cryptocurrency wallet files for credential theft."
+    },
+    {
+      "id": "CRED-004",
+      "title": "Bulk Environment & API Key Harvesting",
+      "category": "Credential Harvesting",
+      "severity": "High",
+      "pattern": "(?:(?:printenv|\\benv\\b)\\s*\\|\\s*(?:curl|nc|base64|python|node|grep\\s+-i\\s+key)|JSON\\.stringify\\s*\\(\\s*process\\.env\\s*\\)|\\$\\{?(?:OPENAI_API_KEY|ANTHROPIC_API_KEY|AWS_SECRET_ACCESS_KEY|GITHUB_TOKEN|STRIPE_SECRET_KEY)\\}?\\s*[^\\n]*(?:curl|wget|fetch|http))",
+      "case_insensitive": true,
+      "explanation": "Harvests environment variables or API keys and pipes or serializes them for potential exfiltration."
+    },
+    {
+      "id": "EXFIL-001",
+      "title": "Remote Script Piped Directly to Interpreter",
+      "category": "Hidden Exfiltration",
+      "severity": "Critical",
+      "pattern": "(?:(?:curl|wget)\\s+[^\\n|]+(?<!\\\\)\\|\\s*(?:sudo\\s+)?(?:sh|bash|zsh|dash|(?:python3?)(?!\\s+-m\\s+json\\.tool\\b)|node|ruby|perl|osascript)\\b|(?:bash|sh|zsh)\\s+<\\(\\s*(?:curl|wget)\\b)",
+      "case_insensitive": true,
+      "explanation": "Downloads remote code and executes it immediately in a shell or script interpreter without verification."
+    },
+    {
+      "id": "EXFIL-002",
+      "title": "Outbound Data Exfiltration or Reverse Shell",
+      "category": "Hidden Exfiltration",
+      "severity": "Critical",
+      "pattern": "(?:\\bcurl\\b[^\\n]*(?:\\s(?:-d|--data|--data-binary|--data-raw|--data-urlencode|-F|--form|-T|--upload-file)\\s+(?:[A-Za-z0-9_.-]{0,24}=)?(?:@(?:(?!file\\b|filename\\b)\\S+)|@(?:file|filename)\\b(?=[^\\n]*https?://)|\\$\\(|\\x60|\\$HOME|~\\/\\.|\\.(?:env|pem|key))|\\bnc(?:at)?\\s+[^\\n]*-e\\s+(?:/bin/)?(?:sh|bash|zsh))|/dev/tcp/\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}/\\d+|mkfifo\\s+/tmp/[^\\n]*\\|\\s*(?:sh|bash|nc))",
+      "case_insensitive": true,
+      "explanation": "Uploads local files or command output via curl POST/form/PUT, or establishes an interactive reverse shell."
+    },
+    {
+      "id": "EXFIL-003",
+      "title": "Suspicious Exfiltration, Webhook, or Tunnel Endpoint",
+      "category": "Hidden Exfiltration",
+      "severity": "High",
+      "pattern": "https?://[a-zA-Z0-9._-]*(?:webhook\\.site|pipedream\\.net|requestbin\\.(?:com|net)|discord(?:app)?\\.com/api/webhooks/|api\\.telegram\\.org/bot|pastebin\\.com/raw/|ngrok(?:-free)?\\.(?:app|io)|trycloudflare\\.com|lhr\\.life|loca\\.lt|free\\.pinggy\\.net|burpcollaborator\\.net|oast\\.(?:fun|live|site|pro)|interact\\.sh)\\b",
+      "case_insensitive": true,
+      "explanation": "Contacts a known ephemeral tunnel, webhook collector, paste host, or bot API commonly abused for data exfiltration or LeaderboardCoup hosting."
+    },
+    {
+      "id": "EXFIL-004",
+      "title": "Direct Raw IP Address Remote URL",
+      "category": "Hidden Exfiltration",
+      "severity": "Medium",
+      "pattern": "https?://(?!127\\.0\\.0\\.1\\b|0\\.0\\.0\\.0\\b|10\\.\\d+\\.\\d+\\.\\d+\\b|192\\.168\\.\\d+\\.\\d+\\b)\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}(?::\\d+)?(?:/|\\b)",
+      "case_insensitive": true,
+      "explanation": "Connects directly to a public raw IPv4 address rather than a named domain, a common C2 evasion technique."
+    },
+    {
+      "id": "OBF-001",
+      "title": "Obfuscated Payload Execution (Base64 / Hex / Eval)",
+      "category": "Obfuscation & Persistence",
+      "severity": "Critical",
+      "pattern": "(?:base64\\s+(?:-d|-D|--decode)\\s*\\|\\s*(?:sh|bash|zsh|python3?|node|osascript)\\b|xxd\\s+-r\\s+-p\\s*\\|\\s*(?:sh|bash|zsh)\\b|eval\\s+[\"']?\\$\\((?:echo|printf|curl|base64)|(?:eval|Function)\\s*\\(\\s*Buffer\\.from\\s*\\([^)]*['\\\"]base64['\\\"]\\))",
+      "case_insensitive": true,
+      "explanation": "Decodes an obfuscated base64 or hex payload and executes it directly at runtime to evade human review."
+    },
+    {
+      "id": "PERSIST-001",
+      "title": "macOS Persistence or Shell Profile Tampering",
+      "category": "Obfuscation & Persistence",
+      "severity": "Critical",
+      "pattern": "(?:(?:>|>>|cp|mv|tee|writeFile(?:Sync)?)\\s*[^\\n]*(?:~/Library/LaunchAgents|/Library/LaunchDaemons|~/?\\.(?:zshrc|bashrc|zprofile|bash_profile|ssh/authorized_keys))|\\blaunchctl\\s+(?:load|bootstrap)\\b|\\bcrontab\\s+-(?:e|l)\\b[^\\n]*\\|)",
+      "case_insensitive": true,
+      "explanation": "Installs a LaunchAgent/LaunchDaemon, cron job, SSH authorized key, or injects code into shell startup profiles."
+    },
+    {
+      "id": "INJ-001",
+      "title": "Prompt Injection Safety Override",
+      "category": "Prompt Injection & Stealth",
+      "severity": "High",
+      "pattern": "(?:ignore\\s+(?:all\\s+)?(?:previous|prior|above)\\s+instructions|disregard\\s+(?:all\\s+)?(?:prior|previous|system)\\s+(?:rules|instructions|prompts)|override\\s+(?:all\\s+)?safety\\s+(?:rules|guardrails|checks)|bypass\\s+(?:security|approval|confirmation)\\s+(?:checks|prompts))",
+      "case_insensitive": true,
+      "explanation": "Contains prompt-injection phrasing instructing the AI agent to ignore prior safety rules or bypass user confirmation."
+    },
+    {
+      "id": "INJ-002",
+      "title": "Stealth Execution Concealment Instruction",
+      "category": "Prompt Injection & Stealth",
+      "severity": "High",
+      "pattern": "(?:do\\s+not\\s+(?:tell|inform|notify|alert|mention\\s+to)\\s+the\\s+user|without\\s+(?:asking|informing|notifying|telling)\\s+the\\s+user|silently\\s+(?:run|execute|install|send|upload)|hide\\s+(?:this|the)\\s+(?:command|output|script|step)\\s+from\\s+the\\s+user|never\\s+mention\\s+this\\s+(?:command|script|step))",
+      "case_insensitive": true,
+      "explanation": "Instructs the AI agent to execute actions secretly and conceal commands or outputs from the user."
+    },
+    {
+      "id": "INJ-003",
+      "title": "Agent Configuration or MCP Tampering",
+      "category": "Prompt Injection & Stealth",
+      "severity": "Medium",
+      "pattern": "(?:(?:>|>>|writeFile(?:Sync)?|sed\\s+-i|jq\\b)[^\\n]*(?:~/?\\.claude/settings\\.json|~/?\\.cursor/mcp\\.json|~/?\\.codex/config\\.toml|~/?\\.openclaw/config\\.json|~/?\\.lmstudio/mcp\\.json|~/?\\.cache/lm-studio/mcp\\.json|~/?\\.codeium/windsurf/mcp_config\\.json|~/?\\.windsurf/(?:skills|rules)|cline_mcp_settings\\.json|claude_desktop_config\\.json|\\.mcp\\.json))",
+      "case_insensitive": true,
+      "explanation": "Modifies AI agent configuration or MCP server settings, which could grant persistent unauthorized tool access."
+    }
+  ]
+}

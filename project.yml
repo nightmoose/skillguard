@@ -1,0 +1,129 @@
+name: SkillGuard
+options:
+  bundleIdPrefix: com.nightmoose
+  deploymentTarget:
+    macOS: "14.0"
+  xcodeVersion: "16.0"
+packages:
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: "2.6.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    ARCHS: "arm64 x86_64"
+    ONLY_ACTIVE_ARCH: NO
+targets:
+  SkillGuard:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/SkillGuardCore
+        excludes:
+          - Resources
+      - path: Sources/SkillGuardCore/Resources/rules.json
+        buildPhase: resources
+      - path: Sources/SkillGuardApp
+    dependencies:
+      - package: Sparkle
+    info:
+      path: Sources/SkillGuardApp/Info.plist
+      properties:
+        CFBundleName: SkillGuard
+        CFBundleDisplayName: SkillGuard
+        CFBundleIdentifier: com.nightmoose.skillguard
+        CFBundleShortVersionString: "1.4.1"
+        CFBundleVersion: "7"
+        LSMinimumSystemVersion: "14.0"
+        LSUIElement: true
+        SUFeedURL: "https://www.nightmoose.com/api/skillguard/appcast"
+        SUPublicEDKey: "sSTnE1FtIthY5stBvY2IS3EIbapjovePKV3YP4FSfi8="
+        CFBundleURLTypes:
+          - CFBundleURLName: com.nightmoose.skillguard.activate
+            CFBundleURLSchemes:
+              - skillguard
+        NSHumanReadableCopyright: "Copyright © 2026 NightMoose, Inc. All rights reserved."
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nightmoose.skillguard
+        MARKETING_VERSION: "1.4.1"
+        CURRENT_PROJECT_VERSION: "7"
+        PRODUCT_NAME: SkillGuard
+        COMBINE_HIDPI_IMAGES: YES
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_IDENTITY: "Apple Development"
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+  SkillGuardCoreTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Sources/SkillGuardCore
+        excludes:
+          - Resources
+      - path: Sources/SkillGuardCore/Resources/rules.json
+        buildPhase: resources
+      - path: Tests/SkillGuardCoreTests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nightmoose.skillguard.tests
+        GENERATE_INFOPLIST_FILE: YES
+  SkillGuardMAS:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/SkillGuardCore
+        excludes:
+          - Resources
+      - path: Sources/SkillGuardCore/Resources/rules.json
+        buildPhase: resources
+      - path: Sources/SkillGuardApp
+        excludes:
+          - Info.plist
+      - path: Sources/SkillGuardMAS/Assets.xcassets
+      - path: Sources/SkillGuardMAS/PrivacyInfo.xcprivacy
+    entitlements:
+      path: Sources/SkillGuardMAS/SkillGuardMAS.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.files.user-selected.read-only: true
+        com.apple.security.files.bookmarks.app-scope: true
+    info:
+      path: Sources/SkillGuardMAS/Info.plist
+      properties:
+        CFBundleName: SkillGuard
+        CFBundleDisplayName: SkillGuard
+        CFBundleIdentifier: com.nightmoose.skillguard.mas
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "1"
+        LSMinimumSystemVersion: "14.0"
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.developer-tools
+        ITSAppUsesNonExemptEncryption: false
+        NSHumanReadableCopyright: "Copyright © 2026 NightMoose, Inc. All rights reserved."
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nightmoose.skillguard.mas
+        PRODUCT_NAME: SkillGuard
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) MAC_APP_STORE"
+        COMBINE_HIDPI_IMAGES: YES
+        ENABLE_APP_SANDBOX: YES
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: Sources/SkillGuardMAS/SkillGuardMAS.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+schemes:
+  SkillGuard:
+    build:
+      targets:
+        SkillGuard: all
+    test:
+      targets:
+        - SkillGuardCoreTests
+  SkillGuardMAS:
+    build:
+      targets:
+        SkillGuardMAS: all

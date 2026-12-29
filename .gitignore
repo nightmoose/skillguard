@@ -1,0 +1,17 @@
+.DS_Store
+.build/
+.swiftpm/
+build/
+dist/
+certs/
+*.dmg
+DerivedData/
+*.xcodeproj/
+*.xcworkspace/
+*.xcuserstate
+
+__pycache__/
+*.p8
+*.p12
+*.key
+.env*
