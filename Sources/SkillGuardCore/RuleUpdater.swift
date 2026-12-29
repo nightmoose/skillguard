@@ -66,7 +66,7 @@ public final class RuleUpdater: @unchecked Sendable {
     public static let defaultPublicKeyBase64 = "diEUZLIhmERPXJ5QKWtC/54JjO82vEiL2WI7nTO3nvM="
     public static let defaultRulesURL = URL(string: "https://www.nightmoose.com/api/skillguard/rules")!
     public static let defaultSignatureURL = URL(string: "https://www.nightmoose.com/api/skillguard/rules?sig=1")!
-    public static let defaultUserAgent = "SkillGuard/1.4.1"
+    public static let defaultUserAgent = "SkillGuard/1.5.0"
 
     public let rulesURL: URL
     public let signatureURL: URL
